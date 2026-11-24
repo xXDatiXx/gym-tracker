@@ -67,6 +67,10 @@
     <script type="text/babel">
         const { useState, useEffect, useRef } = React;
 
+        const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+        const MS_DIA = 1000 * 60 * 60 * 24;
+        const MS_SEMANA = 7 * MS_DIA;
+
         const GymTracker = () => {
             const diasDefault = {
                 lunes: {
@@ -128,8 +132,7 @@
 
             const obtenerDiaActualKey = (diasObj) => {
                 try {
-                    const mapaDias = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
-                    const key = mapaDias[new Date().getDay()];
+                    const key = DIAS_SEMANA[new Date().getDay()];
                     return diasObj[key] ? key : (Object.keys(diasObj)[0] ?? '');
                 } catch (e) {
                     return Object.keys(diasObj)[0] ?? '';
@@ -166,15 +169,18 @@
                     const parsedDias = JSON.parse(storedDias);
                     setDias(parsedDias);
                     setDiaActivo(obtenerDiaActualKey(parsedDias));
-                    setDiasSeleccionados(prev => {
-                        const updated = { ...prev };
-                        Object.keys(parsedDias).forEach(k => {
-                            if (!(k in updated)) updated[k] = false;
-                        });
-                        return updated;
-                    });
+                    setDiasSeleccionados(prev =>
+                        Object.fromEntries(Object.keys(parsedDias).map((k, i) => [k, prev[k] ?? i === 0]))
+                    );
                 }
             }, []);
+
+            // Import messages hide themselves; a newer message restarts the timer.
+            useEffect(() => {
+                if (!mensajeImport) return;
+                const t = setTimeout(() => setMensajeImport(null), mensajeImport.ms ?? 3000);
+                return () => clearTimeout(t);
+            }, [mensajeImport]);
 
             useEffect(() => {
                 localStorage.setItem('gymTrackerData', JSON.stringify(registros));
@@ -232,16 +238,15 @@
                     .replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
             };
 
-            const obtenerDiaDesdeNombre = (nombreDia) => crearClaveDia(nombreDia);
 
             // Weekday names shorten to 3 letters ("Lun"); custom names like "Día 1" keep
             // the part before " - " so different days stay distinguishable.
+            const nombreCortoDia = (nombreDia = '') => nombreDia.split(' - ')[0].trim();
+
             const etiquetaDia = (nombreDia = '') => {
-                const base = nombreDia.split(' - ')[0].trim();
+                const base = nombreCortoDia(nombreDia);
                 const primera = base.split(' ')[0];
-                const esDiaSemana = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo']
-                    .includes(crearClaveDia(primera));
-                return esDiaSemana ? primera.slice(0, 3) : base.slice(0, 6);
+                return DIAS_SEMANA.includes(crearClaveDia(primera)) ? primera.slice(0, 3) : base.slice(0, 6);
             };
 
             // Parse 'YYYY-MM-DD' as a local date (new Date('YYYY-MM-DD') is UTC midnight).
@@ -249,7 +254,6 @@
                 const [y, m, d] = String(f).split('-').map(Number);
                 return new Date(y, (m || 1) - 1, d || 1);
             };
-            const MS_DIA = 1000 * 60 * 60 * 24;
 
             // Split one CSV line, honoring double-quoted fields ("a, b" and "" escapes).
             const parseLineaCSV = (linea) => {
@@ -343,7 +347,7 @@
                     const fechaAnterior = parseFecha(fechasDesc[i - 1]);
                     const diff = Math.round((fechaAnterior - fechaActual) / MS_DIA);
                     
-                    const semanaActual = Math.floor(fechaActual.getTime() / (7 * 24 * 60 * 60 * 1000));
+                    const semanaActual = Math.floor(fechaActual.getTime() / MS_SEMANA);
                     if (ultimaSemana !== semanaActual) {
                         protectoresDisponibles = 2;
                         ultimaSemana = semanaActual;
@@ -375,7 +379,7 @@
                 const fechaAnterior = parseFecha(fechasOrdenadas[i - 1]);
                 const diff = Math.round((fechaActual - fechaAnterior) / MS_DIA);
                 
-                const semanaActual = Math.floor(fechaActual.getTime() / (7 * 24 * 60 * 60 * 1000));
+                const semanaActual = Math.floor(fechaActual.getTime() / MS_SEMANA);
                 if (ultimaSemana !== semanaActual) {
                     protectoresDisponibles = 2;
                     ultimaSemana = semanaActual;
@@ -395,9 +399,8 @@
                 
                 if (rachaTemp > rachaMasLarga) rachaMasLarga = rachaTemp;
                 
-                const semanasMilisegundos = 7 * 24 * 60 * 60 * 1000;
                 const totalDias = fechasOrdenadas.length > 0 
-                ? Math.max(1, Math.floor((hoy - parseFecha(fechasOrdenadas[0])) / semanasMilisegundos))
+                ? Math.max(1, Math.floor((hoy - parseFecha(fechasOrdenadas[0])) / MS_SEMANA))
                 : 1;
                 const promedioSemana = (fechasOrdenadas.length / totalDias).toFixed(1);
                 
@@ -442,7 +445,6 @@
                     const lineas = csv.split('\n').filter(l => l.trim());
                     if (lineas.length < 2) {
                     setMensajeImport({ tipo: 'error', texto: 'El archivo CSV de rutina está vacío' });
-                    setTimeout(() => setMensajeImport(null), 3000);
                     return;
                     }
 
@@ -473,7 +475,6 @@
 
                     if (ordenDias.length === 0) {
                     setMensajeImport({ tipo: 'error', texto: 'El CSV de rutina no contiene días válidos' });
-                    setTimeout(() => setMensajeImport(null), 3000);
                     return;
                     }
 
@@ -488,11 +489,9 @@
                     return updated;
                     });
                     setDiaActivo(obtenerDiaActualKey(rutinaOrdenada));
-                    setMensajeImport({ tipo: 'exito', texto: `Rutina importada: ${ordenDias.length} días, ${Object.values(nuevaRutina).reduce((s, d) => s + d.ejercicios.length, 0)} ejercicios` });
-                    setTimeout(() => setMensajeImport(null), 4000);
+                    setMensajeImport({ tipo: 'exito', texto: `Rutina importada: ${ordenDias.length} días, ${Object.values(nuevaRutina).reduce((s, d) => s + d.ejercicios.length, 0)} ejercicios`, ms: 4000 });
                 } catch (error) {
                     setMensajeImport({ tipo: 'error', texto: 'Error al procesar el CSV de rutina' });
-                    setTimeout(() => setMensajeImport(null), 3000);
                 }
                 };
                 reader.readAsText(file);
@@ -507,7 +506,6 @@
                     
                     if (lineas.length < 2) {
                     setMensajeImport({ tipo: 'error', texto: 'El archivo CSV está vacío' });
-                    setTimeout(() => setMensajeImport(null), 3000);
                     return;
                     }
 
@@ -567,10 +565,8 @@
                     });
                     const total = Object.values(nuevosRegistros).reduce((s, r) => s + r.length, 0);
                     setMensajeImport({ tipo: 'exito', texto: `${total} registros importados correctamente` });
-                    setTimeout(() => setMensajeImport(null), 3000);
                 } catch (error) {
                     setMensajeImport({ tipo: 'error', texto: 'Error al procesar el archivo CSV' });
-                    setTimeout(() => setMensajeImport(null), 3000);
                 }
                 };
                 reader.readAsText(file);
@@ -605,11 +601,10 @@
             };
 
             const actualizarFechaSesion = (dia, sessionId, nuevaFecha) => {
-                const nuevosRegistros = { ...registros };
-                nuevosRegistros[dia] = nuevosRegistros[dia].map(reg => 
-                reg.sessionId === sessionId ? { ...reg, fecha: nuevaFecha } : reg
-                );
-                setRegistros(nuevosRegistros);
+                setRegistros(prev => ({
+                ...prev,
+                [dia]: (prev[dia] || []).map(reg => reg.sessionId === sessionId ? { ...reg, fecha: nuevaFecha } : reg)
+                }));
             };
 
             const actualizarRegistro = (dia, id, campo, valor) => {
@@ -620,9 +615,7 @@
             };
 
             const eliminarRegistro = (dia, id) => {
-                const nuevosRegistros = { ...registros };
-                nuevosRegistros[dia] = nuevosRegistros[dia].filter(r => r.id !== id);
-                setRegistros(nuevosRegistros);
+                setRegistros(prev => ({ ...prev, [dia]: (prev[dia] || []).filter(r => r.id !== id) }));
             };
 
             const calcularVolumen = (registro) => {
@@ -636,8 +629,8 @@
             const obtenerProgresionPorDias = () => {
                 const datos = {};
                 
-                Object.keys(diasSeleccionados).forEach(dia => {
-                if (!diasSeleccionados[dia] || !registros[dia] || !dias[dia]) return;
+                Object.keys(dias).forEach(dia => {
+                if (!diasSeleccionados[dia] || !registros[dia]) return;
                 
                 dias[dia].ejercicios.forEach(ejercicio => {
                     if (!datos[ejercicio]) datos[ejercicio] = [];
@@ -656,7 +649,7 @@
                 });
                 
                 Object.keys(datos).forEach(ejercicio => {
-                datos[ejercicio].sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+                datos[ejercicio].sort((a, b) => a.fecha.localeCompare(b.fecha));
                 });
                 
                 return datos;
@@ -665,8 +658,8 @@
             const obtenerVolumenPorDias = () => {
                 const datos = {};
                 
-                Object.keys(diasSeleccionados).forEach(dia => {
-                if (!diasSeleccionados[dia] || !registros[dia] || !dias[dia]) return;
+                Object.keys(dias).forEach(dia => {
+                if (!diasSeleccionados[dia] || !registros[dia]) return;
                 
                 const sesiones = agruparPorSesion(registros[dia]);
                 sesiones.forEach(sesion => {
@@ -679,7 +672,7 @@
                 });
                 
                 Object.keys(datos).forEach(dia => {
-                datos[dia].sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+                datos[dia].sort((a, b) => a.fecha.localeCompare(b.fecha));
                 });
                 
                 return datos;
@@ -699,7 +692,7 @@
                 }
                 sesiones[key].ejercicios.push(reg);
                 });
-                return Object.values(sesiones).sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+                return Object.values(sesiones).sort((a, b) => b.fecha.localeCompare(a.fecha));
             };
 
             const toggleSesion = (sessionId) => {
@@ -721,15 +714,13 @@
             };
 
             const moverEjercicio = (dia, index, direccion) => {
-                const nuevosDias = { ...dias };
-                const ejercicios = [...nuevosDias[dia].ejercicios];
                 const newIndex = index + direccion;
-                
-                if (newIndex >= 0 && newIndex < ejercicios.length) {
+                setDias(prev => {
+                const ejercicios = [...prev[dia].ejercicios];
+                if (newIndex < 0 || newIndex >= ejercicios.length) return prev;
                 [ejercicios[index], ejercicios[newIndex]] = [ejercicios[newIndex], ejercicios[index]];
-                nuevosDias[dia] = { ...nuevosDias[dia], ejercicios };
-                setDias(nuevosDias);
-                }
+                return { ...prev, [dia]: { ...prev[dia], ejercicios } };
+                });
             };
 
             const exportarCSV = () => {
@@ -1166,7 +1157,7 @@
                                     className="w-4 h-4"
                                 />
                                 <span className={textPrimary} style={{ color: obtenerColorDia(dia, dias[dia]?.nombre) }}>
-                                    {(dias[dia]?.nombre ?? dia).split(' - ')[0]}
+                                    {nombreCortoDia(dias[dia].nombre)}
                                 </span>
                                 </label>
                             ))}
@@ -1303,7 +1294,7 @@
                                     className="w-4 h-4"
                                 />
                                 <span className={textPrimary} style={{ color: obtenerColorDia(dia, dias[dia]?.nombre) }}>
-                                    {(dias[dia]?.nombre ?? dia).split(' - ')[0]}
+                                    {nombreCortoDia(dias[dia].nombre)}
                                 </span>
                                 </label>
                             ))}
@@ -1409,7 +1400,7 @@
                                         className="w-4 h-4 rounded"
                                         style={{ backgroundColor: obtenerColorDia(dia, dias[dia]?.nombre) }}
                                         />
-                                        <span className={`${textSecundary} text-sm`}>{(dias[dia]?.nombre ?? dia).split(' - ')[0]}</span>
+                                        <span className={`${textSecundary} text-sm`}>{nombreCortoDia(dias[dia].nombre)}</span>
                                     </div>
                                     ))}
                                 </div>
