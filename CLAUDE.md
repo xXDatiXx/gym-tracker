@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Gym Tracker is a single-page workout logger that runs entirely in the browser — no backend, no build step, no package manager, no tests. The whole app lives in `index.html`. UI text, identifiers, and the README are currently in Spanish, but the intended direction is an English app — English UI labels (e.g. the Push/Pull/Legs/Abs routine tags) are deliberate, not inconsistencies to "fix".
+Gym Tracker is a single-page workout logger that runs entirely in the browser — no backend, no build step, no package manager, no tests. The whole app lives in `index.html`. UI text, identifiers, and the README are currently in Spanish; the goal is a bilingual (English/Spanish, user-selectable) UI. English labels such as the Push/Pull/Legs/Abs routine tags are deliberate. Product context (users, phone-at-the-gym usage, principles) is in `PRODUCT.md`.
 
 ## Running
 
@@ -14,7 +14,7 @@ Open `index.html` directly in a browser, or serve the folder (e.g. `python3 -m h
 
 `index.html` loads everything from CDNs at runtime:
 - React 18 + ReactDOM (UMD globals) and `@babel/standalone`, which transpiles the `<script type="text/babel">` block in the browser. JSX is written inline; there are no imports/modules.
-- Tailwind via the Play CDN, configured through `window.tailwind.config` *before* the Tailwind script loads. Custom colors (`gym-bg`, `gym-surface`, `gym-card`, `gym-accent`, `gym-push`, `gym-pull`, `gym-legs`, `gym-abs`, `gym-border`) are defined there.
+- Tailwind via the Play CDN, configured with `tailwind.config = {...}` in a script placed *after* the CDN script (set it earlier and the CDN overwrites it, silently dropping every `gym-*` class). Custom colors (`gym-bg`, `gym-surface`, `gym-card`, `gym-accent`, `gym-push`, `gym-pull`, `gym-legs`, `gym-abs`, `gym-border`) are defined there.
 
 The app is one large `GymTracker` function component holding all state with `useState` and all helpers as inner closures. Views are switched by `vistaActiva` (`registro`, `progresion`, `volumen`, `estadisticas`, `ajustes`) and rendered as conditional blocks in the same JSX tree. Charts are hand-drawn inline SVG (no chart library).
 
