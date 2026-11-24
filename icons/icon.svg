@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Gym Tracker</title>
+  <!-- Full-bleed tile: iOS and Android (adaptive/maskable) cut their own shape,
+       so the drawing stays inside the central safe circle (radius ~204). -->
+  <rect width="512" height="512" fill="#141414"/>
+  <!-- A lizard doing a push-up ("lagartija" haciendo lagartijas). -->
+  <g transform="translate(256 262) scale(1.08) translate(-266 -270)">
+    <!-- Floor -->
+    <rect x="124" y="356" width="270" height="16" rx="8" fill="#f0a500"/>
+    <!-- Far-side limbs, darker for depth -->
+    <g fill="none" stroke="#9c3610" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M296 238 L 300 352" stroke-width="24"/>
+      <path d="M210 276 L 246 316 L 232 352" stroke-width="22"/>
+    </g>
+    <g fill="#e8521a" stroke="#e8521a" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Tail: curls from the hips down onto the floor -->
+      <path d="M180 262 C 140 270, 110 292, 110 320 C 110 344, 134 354, 154 344" fill="none" stroke-width="26"/>
+      <!-- Body, inclined like the top of a push-up -->
+      <path d="M150 268 C 172 234, 252 212, 318 204 C 354 200, 362 238, 330 252 C 280 274, 200 294, 166 292 C 150 290, 144 280, 150 268 Z" stroke-width="8"/>
+      <!-- Head with a blunt snout -->
+      <path d="M316 214 C 334 182, 384 170, 416 182 C 434 189, 434 210, 414 218 C 388 228, 346 238, 326 242 Z" stroke-width="8"/>
+      <!-- Near arm: locked out, hand planted -->
+      <path d="M318 236 L 338 350" fill="none" stroke-width="26"/>
+      <!-- Near back leg: bent, foot planted -->
+      <path d="M186 276 L 216 318 L 194 350" fill="none" stroke-width="24"/>
+    </g>
+    <!-- Eye -->
+    <circle cx="392" cy="194" r="8" fill="#141414"/>
+  </g>
+</svg>

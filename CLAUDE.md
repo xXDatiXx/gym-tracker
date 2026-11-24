@@ -20,6 +20,8 @@ The app is one large `GymTracker` function component holding all state with `use
 
 Theming: light/dark is a `temaOscuro` boolean; class-name variables (`bgPrimary`, `textPrimary`, `border`, …) are derived from it and interpolated into `className`s. Use those variables (or the same ternary pattern) when adding UI so both themes work.
 
+Home-screen install: `manifest.webmanifest` (Android) and the `apple-*` tags in `<head>` (iOS) point at `icons/`. `icons/icon.svg` is the source; the PNGs (`icon-192`, `icon-512`, `apple-touch-icon` 180) are renders of it, so re-export them whenever the SVG changes. Paths are relative because the site is served from `/gym-tracker/` on GitHub Pages.
+
 ### Data model and persistence
 
 Three `localStorage` keys, each synced by its own `useEffect`:
