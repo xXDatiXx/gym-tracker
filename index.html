@@ -1068,7 +1068,8 @@
                                                 </label>
                                                 <label>
                                                     <span className={etiqueta}>Kg</span>
-                                                    <input type="number" inputMode="decimal" min="0" step="0.5" value={registro.peso}
+                                                    <input type="number" inputMode="decimal" min="0" step="0.5" placeholder="0" value={registro.peso || ''}
+                                                    onFocus={(e) => e.target.select()}
                                                     onChange={(e) => actualizarRegistro(diaActivo, registro.id, 'peso', parseFloat(e.target.value) || 0)}
                                                     className={campo} />
                                                 </label>
