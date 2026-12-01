@@ -1056,13 +1056,15 @@
                                                 <div className="mt-2 sm:mt-0 grid grid-cols-[repeat(4,minmax(0,1fr))_2.75rem] gap-2 items-end sm:w-[22rem] sm:flex-shrink-0">
                                                 <label>
                                                     <span className={etiqueta}>Series</span>
-                                                    <input type="number" inputMode="numeric" min="0" value={registro.series}
+                                                    <input type="number" inputMode="numeric" min="0" placeholder="0" value={registro.series || ''}
+                                                    onFocus={(e) => e.target.select()}
                                                     onChange={(e) => actualizarRegistro(diaActivo, registro.id, 'series', parseInt(e.target.value) || 0)}
                                                     className={campo} />
                                                 </label>
                                                 <label>
                                                     <span className={etiqueta}>Reps</span>
-                                                    <input type="number" inputMode="numeric" min="0" value={registro.reps}
+                                                    <input type="number" inputMode="numeric" min="0" placeholder="0" value={registro.reps || ''}
+                                                    onFocus={(e) => e.target.select()}
                                                     onChange={(e) => actualizarRegistro(diaActivo, registro.id, 'reps', parseInt(e.target.value) || 0)}
                                                     className={campo} />
                                                 </label>
